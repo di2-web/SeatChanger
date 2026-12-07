@@ -264,11 +264,12 @@ function LayoutEditorContent({
   const seatDiff = activeSeatCount - totalStudents
 
   return (
-    <div className="modal-overlay" onClick={onClose} onMouseUp={handleMouseUp}>
+    <div className="modal-overlay" onClick={onClose} onMouseUp={handleMouseUp} onTouchEnd={handleMouseUp}>
       <div
         className="modal-content layout-editor-modal"
         onClick={e => e.stopPropagation()}
         onMouseUp={handleMouseUp}
+        onTouchEnd={handleMouseUp}
       >
         <div className="modal-header">
           <h2 className="modal-title">座席配置パターンの編集</h2>

@@ -64,6 +64,7 @@ button, .btn {
   border: 1px solid transparent;
   cursor: pointer;
   font-weight: 500;
+  touch-action: manipulation;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   margin: 0;
   display: inline-flex;
@@ -187,6 +188,8 @@ button, .btn {
 .modal-overlay {
   position: fixed;
   inset: 0;
+  padding: 16px;
+  box-sizing: border-box;
   background: rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
@@ -672,38 +675,105 @@ button, .btn {
 @media (max-width: 768px) {
   .app-header {
     flex-direction: column;
-    gap: 10px;
-    padding: 10px 16px;
+    gap: 8px;
+    padding: 10px 12px;
   }
 
   .app-nav {
     order: 3;
     width: 100%;
     justify-content: center;
+    gap: 6px;
+  }
+
+  .nav-link {
+    flex: 1;
+    text-align: center;
+    padding: 8px 10px;
+  }
+
+  .page-container {
+    padding: 14px 12px;
+  }
+
+  .page-title {
+    font-size: 20px;
+    margin-bottom: 16px;
   }
 
   .action-bar {
     flex-direction: column;
     padding: 10px 12px;
+    margin-bottom: 12px;
   }
 
   .action-group {
     width: 100%;
     justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .action-group .btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .settings-section {
+    padding: 16px 12px;
+  }
+
+  .layout-select {
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .student-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  }
+
+  .settings-actions .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 42px;
   }
 
   .toast-container {
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .modal-overlay {
+    padding: 10px;
+  }
+
+  .modal-content {
+    padding: 20px 16px;
+    max-height: calc(100svh - 20px);
+    overflow-y: auto;
+  }
+
+  .history-header {
+    padding: 12px 14px;
+  }
+
+  .history-detail {
+    padding: 0 10px 14px;
   }
 
   .history-seat-preview {
-    transform: scale(0.5);
+    transform: none;
+    margin: 12px 0;
+    padding: 8px 6px;
+  }
+
+  .history-actions .btn {
+    width: 100%;
+    justify-content: center;
   }
 
   /* スマホでのはみ出しを防ぎ、横スクロールなしで1画面に収める */
@@ -712,7 +782,7 @@ button, .btn {
   }
 
   #print-target {
-    padding: 12px 8px !important;
+    padding: 10px 6px !important;
     min-width: 0 !important;
   }
 
@@ -721,8 +791,9 @@ button, .btn {
   }
 
   .seat-card {
-    padding: 6px 2px;
-    min-height: 52px;
+    padding: 5px 2px;
+    min-height: 50px;
+    min-width: 0;
     border-radius: 4px;
   }
 
@@ -732,9 +803,9 @@ button, .btn {
   }
 
   .seat-name-container {
-    margin: 2px 0 0 0;
-    font-size: 11px;
-    line-height: 1.1;
+    margin: 3px 0 0 0;
+    font-size: clamp(9px, 2.7vw, 11px);
+    line-height: 1.15;
   }
 
   .seat-ruby-text {
@@ -748,6 +819,107 @@ button, .btn {
     font-size: 12px;
     margin-top: 12px;
     margin-bottom: 0;
+  }
+
+  /* Layout Editor Modal Mobile */
+  .modal-content.layout-editor-modal {
+    width: 100%;
+    height: 92svh;
+    max-height: 92svh;
+    padding: 14px 12px;
+  }
+
+  .layout-editor-body {
+    flex-direction: column;
+    overflow-y: auto;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .layout-sidebar {
+    width: 100%;
+    flex-shrink: 0;
+    padding: 10px;
+  }
+
+  .layout-pattern-list {
+    max-height: 110px;
+  }
+
+  .layout-editor-main {
+    flex: none;
+    min-height: auto;
+  }
+
+  .layout-controls-bar {
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+
+  .layout-controls-bar .control-field:first-child {
+    width: 100%;
+  }
+
+  .pattern-name-input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .quick-actions {
+    margin-left: 0;
+  }
+
+  .layout-status-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .layout-grid-canvas-container {
+    padding: 10px 8px;
+    overflow-y: visible;
+  }
+
+  .layout-interactive-grid {
+    gap: 4px;
+  }
+
+  .grid-editor-cell {
+    min-height: 36px;
+    aspect-ratio: 1;
+  }
+
+  .seat-cell-coord {
+    font-size: 10px;
+  }
+
+  .aisle-label {
+    font-size: 9px;
+  }
+
+  .layout-editor-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  .footer-left {
+    display: none;
+  }
+
+  .footer-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .footer-right .btn {
+    flex: 1;
+    justify-content: center;
+    font-size: 12px;
+    padding: 8px 10px;
   }
 }
 

@@ -215,7 +215,7 @@ export default function SettingsPage() {
 
       {/* 座席配置パターン一覧セクション */}
       <div className="settings-section" style={{ marginBottom: '32px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
           <h2 className="settings-subtitle" style={{ margin: 0 }}>
             座席配置パターン
             <span className="settings-counter">{layouts.length} パターン</span>
@@ -233,7 +233,7 @@ export default function SettingsPage() {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
           gap: '12px',
           marginTop: '16px',
         }}>
@@ -268,11 +268,11 @@ export default function SettingsPage() {
                 }}
                 title="クリックしてこのパターンの固定設定を表示"
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                   <span style={{ fontWeight: 600, fontSize: '14px', color: 'var(--text-h)' }}>
                     {layout.name}
                   </span>
-                  <div style={{ display: 'flex', gap: '4px' }}>
+                  <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
                     {isActive && <span className="active-badge" style={{ background: '#22c55e', color: '#fff' }}>適用中</span>}
                     {isSelected && <span className="active-badge">編集中</span>}
                   </div>
@@ -302,7 +302,7 @@ export default function SettingsPage() {
           </div>
 
           {/* パターン切り替えセレクター */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', width: '100%', maxWidth: '320px' }}>
             <label htmlFor="pattern-setting-select" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>
               設定対象:
             </label>
@@ -311,7 +311,7 @@ export default function SettingsPage() {
               className="layout-select"
               value={selectedPatternId}
               onChange={(e) => setSelectedPatternId(e.target.value)}
-              style={{ fontWeight: 600 }}
+              style={{ fontWeight: 600, flex: 1, minWidth: 0 }}
             >
               {layouts.map(l => (
                 <option key={l.id} value={l.id}>
