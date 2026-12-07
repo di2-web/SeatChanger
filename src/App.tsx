@@ -4,8 +4,6 @@ import SeatMapping from './SeatComponents'
 import HistoryPage from './HistoryPage'
 import SettingsPage from './SettingsPage'
 import { ToastContainer, showToast } from './Toast'
-import html2canvas from 'html2canvas'
-import jsPDF from 'jspdf'
 import LayoutEditorModal from './LayoutEditorModal'
 import { type SeatLayout, DEFAULT_LAYOUTS } from './types/layout'
 import {
@@ -18,7 +16,31 @@ import {
   performShuffle,
   type SeatEntry,
 } from './services/dataService'
+import {
+  generateSeatAssets,
+  type GeneratedSeatAssets,
+} from './utils/exportSeatMap'
 import './App.css'
+
+function ShareArrowIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+      <polyline points="16 6 12 2 8 6" />
+      <line x1="12" y1="2" x2="12" y2="15" />
+    </svg>
+  )
+}
 
 function SeatPage() {
   const [seatMap, setSeatMap] = useState<SeatEntry[]>([])
@@ -27,13 +49,18 @@ function SeatPage() {
   const [showLayoutModal, setShowLayoutModal] = useState(false)
   const [loading, setLoading] = useState(true)
   const [shuffling, setShuffling] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const [showShareModal, setShowShareModal] = useState(false)
 
   // Swap mode
   const [swapMode, setSwapMode] = useState(false)
   const [selectedSeatIdx, setSelectedSeatIdx] = useState<number | null>(null)
 
-  const printAreaRef = useRef<HTMLDivElement>(null)
+  // Pre-generated PNG & PDF cache for instant share
+  const readyAssetsRef = useRef<GeneratedSeatAssets | null>(null)
+  const assetsPromiseRef = useRef<Promise<GeneratedSeatAssets | null> | null>(null)
+
+  const activeLayout = layouts.find(l => l.id === activeLayoutId) || layouts[0] || DEFAULT_LAYOUTS[0]
 
   // 初期データ取得 (Firestore / Local)
   useEffect(() => {
@@ -77,6 +104,29 @@ function SeatPage() {
     }
   }, [])
 
+  // 座席表やレイアウトが変わったらバックグラウンドで即座に画像・PDFを生成してキャッシュ
+  useEffect(() => {
+    if (seatMap.length === 0) {
+      readyAssetsRef.current = null
+      assetsPromiseRef.current = null
+      return
+    }
+
+    let cancelled = false
+    readyAssetsRef.current = null
+    const promise = generateSeatAssets(seatMap, activeLayout).then((assets) => {
+      if (!cancelled) {
+        readyAssetsRef.current = assets
+      }
+      return assets
+    })
+    assetsPromiseRef.current = promise
+
+    return () => {
+      cancelled = true
+    }
+  }, [seatMap, activeLayout])
+
   const handleLayoutSelect = async (newId: string) => {
     setActiveLayoutId(newId)
     try {
@@ -106,7 +156,21 @@ function SeatPage() {
       setSeatMap(newSeatMap)
       setSwapMode(false)
       setSelectedSeatIdx(null)
-      showToast('席替えを実行しました', 'success')
+
+      // 席替えと同時に画像・PDFを先行生成
+      readyAssetsRef.current = null
+      const prebuildPromise = generateSeatAssets(newSeatMap, currentActive).then((assets) => {
+        readyAssetsRef.current = assets
+        return assets
+      })
+      assetsPromiseRef.current = prebuildPromise
+
+      const saveRes = await saveSeatData(newSeatMap, 'shuffle')
+      const msg = saveRes.firestore
+        ? '席替えを実行し、Firestoreと履歴に保存しました'
+        : '席替えを実行し、履歴に保存しました'
+      showToast(msg, 'success')
+      setShowShareModal(true)
     } catch (error) {
       console.error('席替えデータの取得に失敗しました:', error)
       showToast('席替えに失敗しました', 'error')
@@ -115,34 +179,9 @@ function SeatPage() {
     }
   }
 
-  const doSave = async (currentSeatMap: SeatEntry[]) => {
-    if (currentSeatMap.length === 0) {
-      showToast('保存する座席データがありません', 'error')
-      return
-    }
-    setSaving(true)
-    try {
-      const res = await saveSeatData(currentSeatMap, 'save')
-      const msg = res.firestore
-        ? 'Firestoreデータベースと履歴に保存しました'
-        : '履歴に保存しました'
-      showToast(msg, 'success')
-    } catch (error) {
-      console.error('保存に失敗しました:', error)
-      showToast('保存に失敗しました', 'error')
-    } finally {
-      setSaving(false)
-    }
-  }
-
   const handleShuffle = () => {
     if (shuffling) return
     doShuffle()
-  }
-
-  const handleSave = () => {
-    if (saving) return
-    doSave(seatMap)
   }
 
   // Swap mode handlers
@@ -167,110 +206,99 @@ function SeatPage() {
     }
   }, [selectedSeatIdx])
 
-  // Build canvas at full 1126px landscape width for share/export
-  const getCanvas = async () => {
-    if (!printAreaRef.current) return null
-    return await html2canvas(printAreaRef.current, {
-      scale: 4,
-      useCORS: true,
-      windowWidth: 1126,
-      logging: false,
-      onclone: (clonedDoc) => {
-        const el = clonedDoc.getElementById('print-target')
-        if (el) {
-          el.style.width = '1126px'
-          el.style.boxSizing = 'border-box'
-          el.style.setProperty('-webkit-font-smoothing', 'antialiased')
-          el.style.setProperty('text-rendering', 'optimizeLegibility')
-          el.style.setProperty('--bg', '#ffffff')
-          el.style.setProperty('--text', '#1a1a1a')
-          el.style.setProperty('--text-h', '#000000')
-          el.style.setProperty('--border', '#a0a0a0')
-          el.style.setProperty('--accent', '#8213e8')
-          el.style.setProperty('--accent-bg', 'rgba(130, 19, 232, 0.05)')
-        }
-      }
-    })
+  const downloadBothFiles = (assets: GeneratedSeatAssets) => {
+    const link = document.createElement('a')
+    link.href = assets.pngDataUrl
+    link.download = 'seat-map.png'
+    link.click()
+
+    setTimeout(() => {
+      assets.pdf.save('seat-map.pdf')
+    }, 200)
   }
 
-  const downloadPDF = async () => {
+  const shareImageAndPdf = async () => {
+    if (sharing) return
+
+    if (swapMode || selectedSeatIdx !== null) {
+      setSwapMode(false)
+      setSelectedSeatIdx(null)
+    }
+
+    // キャッシュ済みなら即座に同期的に navigator.share を呼び出してユーザージェスチャーを維持する
+    const cached = readyAssetsRef.current
+    if (cached) {
+      const shareData: ShareData = {
+        title: '座席表',
+        text: '席替え結果（画像・PDF）',
+        files: [cached.imageFile, cached.pdfFile],
+      }
+
+      if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+        setSharing(true)
+        try {
+          await navigator.share(shareData)
+          showToast('画像とPDFを共有しました', 'success')
+          setShowShareModal(false)
+          return
+        } catch (shareError) {
+          if (shareError instanceof Error && shareError.name === 'AbortError') {
+            return
+          }
+          console.warn('Web Share APIでの共有に失敗したためダウンロードにフォールバックします:', shareError)
+        } finally {
+          setSharing(false)
+        }
+      }
+
+      downloadBothFiles(cached)
+      showToast('画像とPDFをダウンロードしました', 'info')
+      setShowShareModal(false)
+      return
+    }
+
+    setSharing(true)
     try {
-      const canvas = await getCanvas()
-      if (!canvas) {
-        showToast('画像の生成に失敗しました', 'error')
+      const assets =
+        (assetsPromiseRef.current ? await assetsPromiseRef.current : null) ||
+        (await generateSeatAssets(seatMap, activeLayout))
+
+      if (!assets) {
+        showToast('画像とPDFの生成に失敗しました', 'error')
         return
       }
+      readyAssetsRef.current = assets
 
-      const imgData = canvas.toDataURL('image/png')
-
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4',
-      })
-
-      const pdfWidth = pdf.internal.pageSize.getWidth()
-      const pdfHeight = pdf.internal.pageSize.getHeight()
-
-      const margin = 15
-      const imgWidth = pdfWidth - margin * 2
-      let imgHeight = (canvas.height * imgWidth) / canvas.width
-
-      // Ensure image fits within PDF page
-      if (imgHeight > pdfHeight - margin * 2) {
-        const scale = (pdfHeight - margin * 2) / imgHeight
-        imgHeight = pdfHeight - margin * 2
-        const adjustedWidth = imgWidth * scale
-        const imgX = (pdfWidth - adjustedWidth) / 2
-        const imgY = margin
-        pdf.addImage(imgData, 'PNG', imgX, imgY, adjustedWidth, imgHeight, undefined, 'FAST')
-      } else {
-        const imgY = (pdfHeight - imgHeight) / 2
-        pdf.addImage(imgData, 'PNG', margin, imgY, imgWidth, imgHeight, undefined, 'FAST')
+      const shareData: ShareData = {
+        title: '座席表',
+        text: '席替え結果（画像・PDF）',
+        files: [assets.imageFile, assets.pdfFile],
       }
 
-      pdf.save('seat-map.pdf')
-      showToast('PDFをダウンロードしました', 'success')
-    } catch (error) {
-      console.error("PDFの出力に失敗しました:", error)
-      showToast('PDFの出力に失敗しました', 'error')
-    }
-  }
-
-  const shareImage = async () => {
-    setSwapMode(false)
-    setSelectedSeatIdx(null)
-    await new Promise(r => setTimeout(r, 50))
-
-    try {
-      const canvas = await getCanvas()
-      if (!canvas) { showToast('画像の生成に失敗しました', 'error'); return }
-
-      if (navigator.share && navigator.canShare) {
-        const blob = await new Promise<Blob | null>(resolve =>
-          canvas.toBlob(resolve, 'image/png')
-        )
-        if (!blob) { showToast('画像の生成に失敗しました', 'error'); return }
-        const file = new File([blob], 'seat-map.png', { type: 'image/png' })
-        const shareData = { title: '座席表', text: '席替え結果', files: [file] }
-        if (navigator.canShare(shareData)) {
+      if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+        try {
           await navigator.share(shareData)
-          showToast('共有しました', 'success')
+          showToast('画像とPDFを共有しました', 'success')
+          setShowShareModal(false)
           return
+        } catch (shareError) {
+          if (shareError instanceof Error && shareError.name === 'AbortError') {
+            return
+          }
+          console.warn('Web Share APIでの共有に失敗したためダウンロードにフォールバックします:', shareError)
         }
       }
 
-      // Fallback
-      const link = document.createElement('a')
-      link.href = canvas.toDataURL('image/png')
-      link.download = 'seat-map.png'
-      link.click()
-      showToast('画像をダウンロードしました', 'info')
+      downloadBothFiles(assets)
+      showToast('画像とPDFをダウンロードしました', 'info')
+      setShowShareModal(false)
     } catch (error) {
       if (error instanceof Error && error.name !== 'AbortError') {
         console.error('共有に失敗しました:', error)
         showToast('共有に失敗しました', 'error')
       }
+    } finally {
+      setSharing(false)
     }
   }
 
@@ -281,8 +309,6 @@ function SeatPage() {
       </div>
     )
   }
-
-  const activeLayout = layouts.find(l => l.id === activeLayoutId) || layouts[0] || DEFAULT_LAYOUTS[0]
 
   return (
     <>
@@ -316,7 +342,7 @@ function SeatPage() {
           </button>
         </div>
 
-        {/* 席替え・手動交換・保存・出力アクション */}
+        {/* 席替え・手動交換・共有アクション */}
         <div className="action-group">
           <button
             className="btn btn-primary"
@@ -334,26 +360,11 @@ function SeatPage() {
           </button>
           <button
             className="btn btn-outline"
-            onClick={handleSave}
-            disabled={saving || seatMap.length === 0}
+            onClick={shareImageAndPdf}
+            disabled={seatMap.length === 0 || sharing}
           >
-            {saving ? '保存中...' : '履歴に保存'}
-          </button>
-        </div>
-        <div className="action-group">
-          <button
-            className="btn btn-outline"
-            onClick={downloadPDF}
-            disabled={seatMap.length === 0}
-          >
-            PDF
-          </button>
-          <button
-            className="btn btn-outline"
-            onClick={shareImage}
-            disabled={seatMap.length === 0}
-          >
-            共有
+            <ShareArrowIcon size={15} />
+            {sharing ? '共有中...' : '共有'}
           </button>
         </div>
       </div>
@@ -370,7 +381,6 @@ function SeatPage() {
         <div className="seat-scroll-container">
           <div
             id="print-target"
-            ref={printAreaRef}
             style={{
               background: 'var(--bg)',
               padding: '32px',
@@ -405,6 +415,55 @@ function SeatPage() {
         }}
         totalStudents={40}
       />
+
+      {showShareModal && (
+        <div className="modal-overlay" onClick={() => setShowShareModal(false)}>
+          <div className="modal-content share-popup-modal" onClick={e => e.stopPropagation()}>
+            <button
+              className="modal-close"
+              onClick={() => setShowShareModal(false)}
+              aria-label="閉じる"
+            >
+              ✕
+            </button>
+
+            <button
+              type="button"
+              className="share-popup-icon-btn"
+              onClick={shareImageAndPdf}
+              disabled={sharing}
+              title="画像とPDFを共有"
+            >
+              <ShareArrowIcon size={30} />
+            </button>
+
+            <h2 className="modal-title">席替え完了・履歴に保存しました</h2>
+            <p className="modal-description share-popup-desc">
+              共有マークを押すと、座席表の画像（PNG）とPDFをまとめて共有できます。
+            </p>
+
+            <div className="share-popup-actions">
+              <button
+                type="button"
+                className="btn btn-primary share-popup-primary-btn"
+                onClick={shareImageAndPdf}
+                disabled={sharing}
+              >
+                <ShareArrowIcon size={16} />
+                {sharing ? '共有中...' : '画像とPDFを共有'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline share-popup-close-btn"
+                onClick={() => setShowShareModal(false)}
+                disabled={sharing}
+              >
+                閉じる
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }

@@ -82,7 +82,7 @@ export default function HistoryPage() {
         <div className="empty-state">
           <p>まだ履歴がありません</p>
           <p className="empty-state-sub">
-            席替え後に「履歴に保存」を実行するとFirestoreに自動保存されます
+            「席替え」を実行すると自動で履歴に保存されます
           </p>
         </div>
       ) : (
@@ -98,6 +98,11 @@ export default function HistoryPage() {
                   {entry.action === 'restore' && (
                     <span style={{ marginLeft: '8px', fontSize: '11px', color: 'var(--text)', opacity: 0.8 }}>
                       (復元)
+                    </span>
+                  )}
+                  {entry.action === 'shuffle' && (
+                    <span style={{ marginLeft: '8px', fontSize: '11px', color: 'var(--text)', opacity: 0.8 }}>
+                      (席替え)
                     </span>
                   )}
                 </div>

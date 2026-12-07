@@ -283,6 +283,49 @@ button, .btn {
   }
 }
 
+.share-popup-modal {
+  text-align: center;
+  max-width: 400px;
+}
+
+.share-popup-icon-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1.5px solid var(--accent-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+
+  &:hover:not(:disabled) {
+    transform: scale(1.05);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+}
+
+.share-popup-desc {
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+.share-popup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-popup-primary-btn,
+.share-popup-close-btn {
+  width: 100%;
+  justify-content: center;
+}
+
 /* ===========================
    Toast Notifications
    =========================== */
