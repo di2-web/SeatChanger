@@ -571,7 +571,7 @@ button, .btn {
 
 .teacher-seat-box {
   border: 1px solid #ccc;
-  margin: 0 auto 16px auto;
+  margin: 16px auto 0 auto;
   text-align: center;
   padding: 10px;
   width: 150px;
@@ -703,7 +703,8 @@ button, .btn {
     width: 100px;
     padding: 6px;
     font-size: 12px;
-    margin-bottom: 12px;
+    margin-top: 12px;
+    margin-bottom: 0;
   }
 }
 
@@ -1096,7 +1097,7 @@ button, .btn {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-h);
-  margin-bottom: 16px;
+  margin-top: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 

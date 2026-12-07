@@ -125,17 +125,16 @@ function SeatMapping({
     }
   }
 
+  const displayCells = [...gridCells].reverse();
+
   const gridStyle = {
     gridTemplateColumns: `repeat(${currentLayout.columns}, minmax(0, 1fr))`,
   };
 
   return (
     <>
-      <div className="teachers-seat">
-        <p className="teacher-seat-box">教卓</p>
-      </div>
       <div className="seat-map-grid" style={gridStyle}>
-        {gridCells.map((cell) => {
+        {displayCells.map((cell) => {
           const cardKey = `cell-${cell.cellIndex}`;
           return (
             <SeatCard
@@ -150,6 +149,9 @@ function SeatMapping({
             />
           );
         })}
+      </div>
+      <div className="teachers-seat">
+        <p className="teacher-seat-box">教卓</p>
       </div>
     </>
   );

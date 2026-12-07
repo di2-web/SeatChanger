@@ -9,13 +9,13 @@ export interface FirebaseConfig {
 }
 
 export const firebaseConfig: FirebaseConfig = {
-  apiKey: "AIzaSyC3HzMP0nznlOVFQ8eTsKwIFyrrPOOVTcQ",
-  authDomain: "whoo-fcdd6.firebaseapp.com",
-  projectId: "whoo-fcdd6",
-  storageBucket: "whoo-fcdd6.firebasestorage.app",
-  messagingSenderId: "324422821512",
-  appId: "1:324422821512:web:268d939f40e5ac5049e13d",
-  measurementId: "G-MGPWXYHVFV",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "",
 }
 
 export const defaultFirebaseConfig = firebaseConfig

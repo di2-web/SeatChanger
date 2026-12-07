@@ -437,14 +437,14 @@ function LayoutEditorContent({
 
             {/* グリッド編集領域 */}
             <div className="layout-grid-canvas-container" onMouseLeave={handleMouseUp}>
-              <div className="editor-teacher-desk">教卓 (前方)</div>
               <div
                 className="layout-interactive-grid"
                 style={{
                   gridTemplateColumns: `repeat(${editingCols}, minmax(0, 1fr))`,
                 }}
               >
-                {Array.from({ length: editingRows * editingCols }).map((_, idx) => {
+                {Array.from({ length: editingRows * editingCols }).map((_, visualIdx) => {
+                  const idx = editingRows * editingCols - 1 - visualIdx
                   const isSeat = editingSeats[idx] ?? true
                   const rowIdx = Math.floor(idx / editingCols) + 1
                   const colIdx = (idx % editingCols) + 1
@@ -471,6 +471,7 @@ function LayoutEditorContent({
                   )
                 })}
               </div>
+              <div className="editor-teacher-desk">教卓 (手前)</div>
             </div>
           </div>
         </div>
