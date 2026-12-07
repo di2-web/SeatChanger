@@ -4,11 +4,9 @@ import SeatMapping from './SeatComponents'
 import HistoryPage from './HistoryPage'
 import SettingsPage from './SettingsPage'
 import { ToastContainer, showToast } from './Toast'
-import LayoutEditorModal from './LayoutEditorModal'
 import { type SeatLayout, DEFAULT_LAYOUTS } from './types/layout'
 import {
   fetchSeatLayouts,
-  saveSeatLayouts,
   fetchSeatHistory,
   saveSeatData,
   fetchCurrentSeat,
@@ -46,7 +44,6 @@ function SeatPage() {
   const [seatMap, setSeatMap] = useState<SeatEntry[]>([])
   const [layouts, setLayouts] = useState<SeatLayout[]>(DEFAULT_LAYOUTS)
   const [activeLayoutId, setActiveLayoutId] = useState<string>(DEFAULT_LAYOUTS[0].id)
-  const [showLayoutModal, setShowLayoutModal] = useState(false)
   const [loading, setLoading] = useState(true)
   const [shuffling, setShuffling] = useState(false)
   const [sharing, setSharing] = useState(false)
@@ -126,15 +123,6 @@ function SeatPage() {
       cancelled = true
     }
   }, [seatMap, activeLayout])
-
-  const handleLayoutSelect = async (newId: string) => {
-    setActiveLayoutId(newId)
-    try {
-      await saveSeatLayouts(layouts, newId)
-    } catch (e) {
-      console.error('アクティブレイアウトの保存に失敗しました:', e)
-    }
-  }
 
   const doShuffle = async () => {
     setShuffling(true)
@@ -313,35 +301,6 @@ function SeatPage() {
   return (
     <>
       <div className="action-bar">
-        {/* 配置パターンの選択＆編集 */}
-        <div className="action-group layout-selector-group">
-          <label htmlFor="layout-select" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)' }}>
-            配置パターン:
-          </label>
-          <select
-            id="layout-select"
-            className="layout-select"
-            value={activeLayoutId}
-            onChange={(e) => handleLayoutSelect(e.target.value)}
-          >
-            {layouts.map(l => {
-              const seatCount = l.seats ? l.seats.filter(Boolean).length : 0
-              return (
-                <option key={l.id} value={l.id}>
-                  {l.name} ({l.columns}列×{l.rows}行 / {seatCount}席)
-                </option>
-              )
-            })}
-          </select>
-          <button
-            className="btn btn-outline btn-sm"
-            onClick={() => setShowLayoutModal(true)}
-            title="配置パターンを編集・作成"
-          >
-            配置編集
-          </button>
-        </div>
-
         {/* 席替え・手動交換・共有アクション */}
         <div className="action-group">
           <button
@@ -403,18 +362,6 @@ function SeatPage() {
           <p className="empty-state-sub">「席替え」ボタンを押して開始してください</p>
         </div>
       )}
-
-      <LayoutEditorModal
-        isOpen={showLayoutModal}
-        onClose={() => setShowLayoutModal(false)}
-        activeLayoutId={activeLayoutId}
-        currentLayouts={layouts}
-        onLayoutsUpdated={(updatedLayouts, newActiveId) => {
-          setLayouts(updatedLayouts)
-          setActiveLayoutId(newActiveId)
-        }}
-        totalStudents={40}
-      />
 
       {showShareModal && (
         <div className="modal-overlay" onClick={() => setShowShareModal(false)}>
